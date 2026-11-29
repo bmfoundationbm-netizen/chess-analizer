@@ -90,3 +90,19 @@ export function gameEnd(fen: string): GameEnd {
 export function inCheck(fen: string): boolean {
   return new Chess(fen).inCheck();
 }
+
+/** Línea en notación algebraica con números: «12. Nf3 Nc6 13. Bb5» o «12… Nc6 13. Bb5». */
+export function formatLine(fen: string, uciMoves: string[], maxPlies = 10): string {
+  const moves = playUciLine(fen, uciMoves.slice(0, maxPlies));
+  return moves
+    .map((m, i) => {
+      if (m.color === 'w') return `${m.moveNumber}. ${m.san}`;
+      return i === 0 ? `${m.moveNumber}… ${m.san}` : m.san;
+    })
+    .join(' ');
+}
+
+/** SAN de una jugada UCI desde un FEN, o la UCI si no es legal. */
+export function uciToSan(fen: string, uci: string): string {
+  return playUciLine(fen, [uci])[0]?.san ?? uci;
+}

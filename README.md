@@ -1,23 +1,31 @@
 # Chess Analizer
 
 Análisis de partidas de ajedrez gratis y 100 % en el navegador: sin servidor, sin
-cuentas y sin costo. Las partidas se procesan en tu dispositivo.
+cuentas y sin costo. Las partidas se procesan en tu dispositivo con Stockfish
+compilado a WebAssembly.
 
-> Estado: **etapa 1 de 5** (base, tablero, PGN y FEN). El motor, las APIs de
-> Chess.com y Lichess, los temas y la PWA llegan en las etapas siguientes.
+> Estado: **etapa 2 de 5** (base, PGN/FEN, motor, clasificación y precisión).
+> Las APIs de Chess.com y Lichess, los temas y la PWA llegan en las etapas
+> siguientes.
 
-## Qué hace hoy
+## Qué hace
 
-- Pegar o subir un PGN, con una o varias partidas. Si hay varias, aparece una
-  lista con buscador para elegir una.
-- Pegar un FEN para estudiar una posición y jugar movimientos desde ahí.
-- Navegar con botones o con el teclado (← → para moverse, ↑ ↓ para ir al
+- Pegar o subir un PGN, con una o varias partidas (si hay varias, aparece una
+  lista con buscador).
+- Pegar un FEN para estudiar una posición: el motor muestra las 3 mejores
+  líneas y se puede jugar desde ahí (tocar una línea la juega).
+- **Revisión de la partida** con Stockfish 19: tres profundidades (rápido 12,
+  normal 18, profundo 24), barra de progreso y botón para cancelar. Lo ya
+  calculado queda guardado en el navegador (IndexedDB) y una partida analizada
+  vuelve a abrir al instante.
+- Clasificación de cada jugada, precisión de los dos jugadores al estilo
+  Lichess, conteo por categoría, gráfico de evaluación (se toca o arrastra para
+  ir a una jugada), barra de evaluación, jugadas críticas, flecha con la mejor
+  jugada y el ícono de la clasificación sobre la casilla.
+- Variantes: jugar otra cosa en cualquier punto abre una variante, y el motor la
+  analiza en vivo.
+- Navegación con botones o teclado (← → para moverse, ↑ ↓ para ir al
   principio o al final, F para girar el tablero).
-- Jugar otra jugada en cualquier punto de una partida abre una variante; se sale
-  con «Volver a la partida».
-- Relojes de la partida si el PGN trae marcas `[%clk]` (Chess.com y Lichess las
-  incluyen).
-- Copiar el FEN o el PGN de lo que se está viendo.
 
 ## Cómo correrlo
 
@@ -31,15 +39,126 @@ npm run build      # compila a dist/
 npm run preview    # sirve dist/ en http://localhost:4173
 ```
 
+`npm run dev`, `build` y `preview` copian primero el motor desde
+`node_modules/stockfish` a `public/engine/` (ese directorio no se versiona).
+
+## El motor
+
+Se usa el paquete npm [`stockfish`](https://github.com/nmrugg/stockfish.js)
+(Stockfish 19, GPL-3.0), en su versión *lite* (≈ 1,8 MB), dentro de un Web
+Worker: la interfaz nunca se bloquea.
+
+- **Un hilo** (`stockfish-lite-single`): funciona en cualquier hosting.
+- **Varios hilos** (`stockfish-lite`): se usa solo si la página está
+  *cross-origin isolated* (`crossOriginIsolated === true`), que requiere que el
+  servidor mande `Cross-Origin-Opener-Policy: same-origin` y
+  `Cross-Origin-Embedder-Policy: require-corp`. El servidor de desarrollo, el
+  de `preview` y Cloudflare Pages (archivo `public/_headers`) los mandan.
+  GitHub Pages no deja configurar headers, así que ahí corre con un hilo.
+
+Cada modo tiene, además de la profundidad, un tope de tiempo por posición
+(1,5 s, 4 s y 15 s): en una PC casi nunca corta antes de llegar a la
+profundidad, pero en un celular evita esperas de varios minutos. Se cambia en
+`src/analysis/config.ts` (`timeCapsMs`, 0 = sin tope).
+
+## Cómo se clasifican las jugadas
+
+Todos los parámetros están en [`src/analysis/config.ts`](src/analysis/config.ts).
+No va a coincidir 100 % con Chess.com (su método no es público), y está bien.
+
+### Win% y pérdida
+
+Para cada posición el motor calcula las 2 mejores jugadas (MultiPV 2). La
+evaluación se pasa a probabilidad de ganar con la curva de Lichess:
+
+```
+win% = 50 + 50 · (2 / (1 + e^(−0.00368208 · cp)) − 1)      cp limitado a ±1000
+```
+
+Para **clasificar**, el mate cuenta como extremo (100 % o 0 %): perder un mate
+forzado se castiga aunque la posición siga ganada.
+
+La **pérdida** de una jugada es el win% de la mejor jugada menos el win% de la
+jugada hecha, siempre desde el punto de vista de quien mueve. Si la jugada
+estaba entre las líneas del motor se usa la evaluación de esa línea (misma
+búsqueda, más coherente); si no, la de la posición siguiente.
+
+| Categoría | Pérdida de win% |
+| --- | --- |
+| Mejor | es la jugada del motor (o pierde ≤ 0,2, ruido de profundidad) |
+| Excelente | ≤ 2 |
+| Buena | ≤ 5 |
+| Imprecisión | ≤ 10 |
+| Error | ≤ 20 |
+| Error grave | > 20 |
+
+Una jugada con una sola opción legal es «Mejor» y nada más.
+
+### Libro
+
+Las jugadas seguidas desde la posición inicial que llegan a posiciones de la
+base [lichess-org/chess-openings](https://github.com/lichess-org/chess-openings)
+(CC0) son «Libro». Se toman todas las posiciones intermedias de las ~3900
+líneas con nombre. El archivo se genera con `npm run openings`.
+
+### Genial
+
+La jugada tiene que ser la mejor y además cumplir una de estas condiciones:
+
+- **Única buena:** la segunda mejor pierde al menos 15 puntos de win% y no
+  deja la posición ganada (≤ 67 %).
+- **Cambia el resultado:** con la segunda mejor la posición pasaba a otra
+  categoría peor (perdida < 33 %, igualada, ganada > 67 %): es la jugada que
+  pasa de perdida a igualada o de igualada a ganada. Diferencia mínima: 8.
+
+No cuentan las recapturas obvias (capturar en la casilla donde el rival
+acaba de capturar), las posiciones con menos de 3 jugadas legales, dar mate
+en una, ni si después de la jugada quien mueve queda por debajo de 30 %.
+
+### Brillante
+
+- La jugada es la mejor o pierde como mucho 2 puntos.
+- Hay un **sacrificio real de pieza**, detectado de dos maneras:
+  1. Siguiendo la línea del motor (hasta 8 medias jugadas): el rival captura
+     una pieza (no un peón), quien movió llega a estar 2 peones o más abajo
+     respecto de antes de mover, y después de su respuesta sigue al menos 1
+     peón abajo (si lo recupera todo, fue un cambio). Así entra también
+     «caballo por dos peones».
+  2. Pieza ofrecida: la pieza que se movió queda colgada según un intercambio
+     estático (SEE) aunque la línea del motor no la tome.
+- **No estaba ya ganada:** si la mejor alternativa (sin el sacrificio) ya daba
+  90 % o más, no cuenta.
+- **No queda perdida:** después de la jugada quien mueve tiene al menos 50 %.
+
+En la partida de la ópera de Morphy salen brillantes 10. Cxb5, 13. Txd7 y
+16. Db8+.
+
+### Precisión
+
+Igual que Lichess (verificado contra `AccuracyPercent.scala` de lila y
+`WinPercent` de scalachess, y con sus mismos casos de prueba en
+`src/analysis/accuracy.test.ts`):
+
+- Por jugada: `103.1668 · e^(−0.04354 · (winAntes − winDespués)) − 3.1669`,
+  **más 1 punto** («bonus de incertidumbre» de Lichess, configurable), limitado
+  a 0–100. Si la jugada no pierde nada, 100. Acá el mate cuenta como ±1000 cp,
+  como en Lichess.
+- Por partida: promedio entre la media ponderada por volatilidad (el peso de
+  cada jugada es el desvío estándar del win% en una ventana de entre 2 y 8
+  posiciones, limitado a 0,5–12) y la media armónica de las precisiones.
+
 ## Estructura
 
 ```
 src/
+  analysis/     win%, precisión, clasificación, sacrificios, aperturas, config
+  engine/       Stockfish: protocolo UCI, cola, caché IndexedDB, análisis de partidas
   chess/        reglas, PGN y FEN (sobre chess.js), sin React
-  state/        estado global (zustand): partida, jugada actual, variante
-  components/   interfaz: tablero (chessground), lista de jugadas, carga
+  state/        estado global (zustand): partida, análisis, motor en vivo
+  components/   interfaz: tablero (chessground), gráfico, resumen, etc.
   i18n/         textos en español (es.ts) y en inglés (en.ts)
-  styles/       CSS con variables, mobile first
+  data/         aperturas generadas (openings.json)
+scripts/        copiar el motor, generar las aperturas
 ```
 
 ## Licencia

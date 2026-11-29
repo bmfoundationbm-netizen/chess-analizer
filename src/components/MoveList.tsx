@@ -1,6 +1,9 @@
 import { Fragment, useEffect, useRef } from 'react';
+import type { GameReview } from '../analysis/review';
+import type { Classification } from '../analysis/config';
 import type { MoveRecord } from '../chess/types';
-import { useT } from '../i18n';
+import { ClassIcon } from './ClassIcon';
+import { useT, type MessageKey } from '../i18n';
 import { useStore } from '../state/store';
 
 /** Número antes de la jugada: "5." para blancas, "5…" si una negra abre la línea. */
@@ -14,9 +17,11 @@ interface MoveButtonProps {
   active: boolean;
   showNumber: boolean;
   onClick: () => void;
+  cls?: Classification;
 }
 
-function MoveButton({ move, active, showNumber, onClick }: MoveButtonProps) {
+function MoveButton({ move, active, showNumber, onClick, cls }: MoveButtonProps) {
+  const t = useT();
   const label = moveLabel(move, showNumber);
   return (
     <>
@@ -27,14 +32,16 @@ function MoveButton({ move, active, showNumber, onClick }: MoveButtonProps) {
         onClick={onClick}
         aria-current={active ? 'step' : undefined}
         data-ply={move.ply}
+        title={cls ? t(`class.${cls}` as MessageKey) : undefined}
       >
+        {cls && <ClassIcon cls={cls} size="0.95em" />}
         {move.san}
       </button>
     </>
   );
 }
 
-export function MoveList() {
+export function MoveList({ review }: { review?: GameReview | null }) {
   const t = useT();
   const game = useStore((s) => s.game);
   const ply = useStore((s) => s.ply);
@@ -96,6 +103,7 @@ export function MoveList() {
               active={!inVariation && ply === m.ply}
               showNumber={i === 0 || afterVariation}
               onClick={() => goTo(m.ply)}
+              cls={review?.moves[i]?.classification}
             />
             {m.ply === anchorPly && variationBlock}
           </Fragment>

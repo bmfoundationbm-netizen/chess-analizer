@@ -45,7 +45,20 @@ export function Board({ fen, orientation, lastMove, check, interactive, onMove, 
         showDests: true,
         events: { after: (orig, dest) => onMoveRef.current(orig as Square, dest as Square) },
       },
-      drawable: { enabled: true, visible: true },
+      drawable: {
+        enabled: true,
+        visible: true,
+        brushes: {
+          // Flechas propias: la mejor jugada (la que faltó) y las líneas del motor.
+          best: { key: 'best', color: '#3fae5d', opacity: 0.85, lineWidth: 12 },
+          engine: { key: 'engine', color: '#3d7fd6', opacity: 0.8, lineWidth: 11 },
+          engine2: { key: 'engine2', color: '#3d7fd6', opacity: 0.4, lineWidth: 8 },
+          green: { key: 'g', color: '#15781B', opacity: 1, lineWidth: 10 },
+          red: { key: 'r', color: '#882020', opacity: 1, lineWidth: 10 },
+          blue: { key: 'b', color: '#003088', opacity: 1, lineWidth: 10 },
+          yellow: { key: 'y', color: '#e68f00', opacity: 1, lineWidth: 10 },
+        },
+      },
     });
     const observer = new ResizeObserver(() => api.current?.redrawAll());
     observer.observe(el.current);
