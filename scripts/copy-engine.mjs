@@ -23,4 +23,9 @@ for (const flavor of flavors) {
   }
 }
 copyFileSync(join(pkgDir, 'Copying.txt'), join(outDir, 'COPYING.txt'));
+
+// La licencia y las atribuciones también se publican junto a la app.
+const root = join(dirname(fileURLToPath(import.meta.url)), '..');
+copyFileSync(join(root, 'LICENSE'), join(root, 'public', 'LICENSE.txt'));
+copyFileSync(join(root, 'ATTRIBUTIONS.md'), join(root, 'public', 'ATTRIBUTIONS.md'));
 console.log(`Stockfish ${version} copiado a public/engine/`);

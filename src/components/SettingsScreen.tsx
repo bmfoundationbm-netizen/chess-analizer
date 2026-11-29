@@ -7,6 +7,7 @@ import { playSound } from '../sound/sound';
 import { exportTheme, importTheme } from '../theme/io';
 import { BOARD_PRESETS, BUILT_IN_THEMES, PIECE_SETS, type Theme } from '../theme/themes';
 import { Board } from './Board';
+import { InstallButton } from './PwaPrompts';
 import { classBadgeSvg, ClassIcon } from './ClassIcon';
 
 const PREVIEW_FEN = 'r1bqkb1r/pppp1ppp/2n2n2/4p2Q/2B1P3/8/PPPP1PPP/RNB1K1NR w KQkq - 4 4';
@@ -366,6 +367,25 @@ export function SettingsScreen() {
                 <option value="en">English (parcial)</option>
               </select>
             </label>
+          </section>
+
+          <section className="card settings__section about">
+            <h2>{t('about.title')}</h2>
+            <p>{t('about.text', { version: __APP_VERSION__ })}</p>
+            <p className="field__hint">{t('about.notAffiliated')}</p>
+            <div className="actions">
+              <a className="btn btn--small" href={__SOURCE_URL__} target="_blank" rel="noopener noreferrer">
+                {t('about.source')}
+              </a>
+              <a className="btn btn--small" href="LICENSE.txt" target="_blank" rel="noopener">
+                {t('about.license')} (GPL-3.0)
+              </a>
+              <a className="btn btn--small" href="ATTRIBUTIONS.md" target="_blank" rel="noopener">
+                {t('about.credits')}
+              </a>
+              <InstallButton />
+            </div>
+            <p className="field__hint">{t('pwa.iosHint')}</p>
           </section>
 
           <section className="card settings__section">

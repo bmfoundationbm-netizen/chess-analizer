@@ -2,10 +2,13 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { DrawShape } from 'chessground/draw';
 import type { Key } from 'chessground/types';
 import { positionScore } from '../analysis/classify';
+import { canRetry, judgeFromLines, judgeFromScore, type RetryVerdict } from '../analysis/retry';
+import { terminalEval } from '../engine/analyzer';
+import { getEngine } from '../engine/service';
 import { gameEnd, inCheck, isPromotion, playFrom } from '../chess/line';
 import { sideToMove } from '../chess/fen';
 import { toPgn } from '../chess/pgn';
-import type { PieceSymbol, Square } from '../chess/types';
+import type { MoveRecord, PieceSymbol, Square } from '../chess/types';
 import { useKeyboardNav } from '../hooks/useKeyboardNav';
 import { useT, type MessageKey } from '../i18n';
 import { useAnalysis, useLive } from '../state/analysis';
@@ -25,6 +28,7 @@ import { NavControls } from './NavControls';
 import { PlayerBar } from './PlayerBar';
 import { PromotionDialog } from './PromotionDialog';
 import { ReviewSummary } from './ReviewSummary';
+import { RetryPanel, type RetryState } from './RetryPanel';
 
 function useCopy(): [string | null, (key: string, text: string) => void] {
   const [copied, setCopied] = useState<string | null>(null);
@@ -54,6 +58,9 @@ export function BoardScreen() {
   const [copied, copy] = useCopy();
   const arrows = useSettings((s) => s.arrows);
   const panelRef = useRef<HTMLElement>(null);
+  const [retry, setRetry] = useState<RetryState | null>(null);
+  const retryRef = useRef(retry);
+  retryRef.current = retry;
   useKeyboardNav(!pending);
 
   const analysis = useAnalysis();
@@ -79,8 +86,50 @@ export function BoardScreen() {
   const posEval = !inVariation ? evals[ply] : undefined;
   const moveReview = !inVariation && ply > 0 ? review?.moves[ply - 1] ?? null : null;
 
-  // Motor en vivo: posición suelta, variantes, o jugadas todavía sin analizar.
-  const liveActive = !!game && (isPosition || inVariation || (analysis.status !== 'running' && !posEval));
+  // «Reintentar jugada»: si la persona se va de la posición, se cancela.
+  useEffect(() => {
+    if (retry && (inVariation || ply !== retry.ply - 1)) setRetry(null);
+  }, [ply, inVariation, retry]);
+  const retryReview = retry ? review?.moves[retry.ply - 1] ?? null : null;
+  const retryMove = retry && game ? game.moves[retry.ply - 1] : null;
+
+  const startRetry = useCallback((target: number) => {
+    const s = useStore.getState();
+    s.exitVariation();
+    s.goTo(target - 1);
+    setRetry({ ply: target, result: 'waiting', tries: 0, solution: false });
+    setTab('moves');
+  }, []);
+
+  const tryRetry = useCallback(
+    async (record: MoveRecord) => {
+      const r = retryRef.current;
+      const g = useStore.getState().game;
+      const rv = r ? useAnalysis.getState().review?.moves[r.ply - 1] : null;
+      const before = r ? useAnalysis.getState().evals[r.ply - 1] : undefined;
+      if (!r || !g || !rv || !before) return;
+      const played = g.moves[r.ply - 1];
+      const tries = r.tries + 1;
+      let verdict: RetryVerdict = judgeFromLines(record.uci, played.uci, rv, before);
+      if (verdict === 'unknown') {
+        setRetry({ ...r, result: 'checking', tried: record.san, triedUci: record.uci, tries });
+        try {
+          const depth = Math.min(14, useAnalysis.getState().depth);
+          const evaluation = terminalEval(record.fenAfter) ?? (await getEngine().analyze(record.fenAfter, { depth, multiPv: 1 }));
+          const score = positionScore(evaluation);
+          verdict = score ? judgeFromScore(score, rv) : 'wrong';
+        } catch {
+          setRetry((cur) => (cur && cur.ply === r.ply ? { ...cur, result: 'waiting' } : cur));
+          return;
+        }
+      }
+      setRetry((cur) => (cur && cur.ply === r.ply ? { ...cur, result: verdict, tried: record.san, triedUci: record.uci, tries } : cur));
+    },
+    [],
+  );
+
+  // Motor en vivo: posición suelta, variantes, o jugadas todavía sin analizar (nunca durante un reintento).
+  const liveActive = !!game && !retry && (isPosition || inVariation || (analysis.status !== 'running' && !posEval));
   useEffect(() => {
     useLive.getState().request(liveActive ? fen : null);
   }, [fen, liveActive]);
@@ -90,10 +139,16 @@ export function BoardScreen() {
   const commit = useCallback(
     (from: Square, to: Square, promotion?: PieceSymbol) => {
       const record = playFrom(fen, { from, to, promotion }, nextPly);
+      if (record && retryRef.current) {
+        // En un reintento la jugada no se agrega a la partida: se juzga y se deshace.
+        setResetKey((k) => k + 1);
+        void tryRetry(record);
+        return;
+      }
       if (record) useStore.getState().play(record);
       else setResetKey((k) => k + 1);
     },
-    [fen, nextPly],
+    [fen, nextPly, tryRetry],
   );
 
   const onMove = useCallback(
@@ -135,6 +190,12 @@ export function BoardScreen() {
     const arrow = (uci: string | undefined, brush: string): void => {
       if (uci) out.push({ orig: uci.slice(0, 2) as Key, dest: uci.slice(2, 4) as Key, brush });
     };
+    if (retry) {
+      // Sin pistas: solo la jugada probada si estuvo bien, o la solución si se pidió.
+      if (retry.triedUci && (retry.result === 'ok' || retry.result === 'good')) arrow(retry.triedUci, 'engine');
+      if (retry.solution) arrow(retryReview?.bestUci, 'best');
+      return out;
+    }
     if (arrows) {
       if (moveReview && move && !NO_ARROW_CLASSES.has(moveReview.classification) && moveReview.bestUci !== move.uci) {
         arrow(moveReview.bestUci, 'best');
@@ -147,7 +208,7 @@ export function BoardScreen() {
     }
     if (moveReview && move) out.push({ orig: move.to as Key, customSvg: { html: classBadgeSvg(moveReview.classification) } });
     return out;
-  }, [arrows, moveReview, move, posEval, liveLines]);
+  }, [arrows, moveReview, move, posEval, liveLines, retry, retryReview]);
 
   if (!game) return null;
 
@@ -159,7 +220,7 @@ export function BoardScreen() {
   const clockPly = inVariation ? variation!.fromPly : ply;
   const title = [game.headers.Event, game.headers.Date?.replace(/\.\?\?/g, '')].filter((x) => x && x !== '?').join(' · ');
 
-  const barScore = posEval ? positionScore(posEval) : liveLines[0]?.score ?? null;
+  const barScore = posEval ? positionScore(posEval) : retry ? null : liveLines[0]?.score ?? null;
   const barResult = end === 'checkmate' ? (turn === 'w' ? '0-1' : '1-0') : end ? '½-½' : undefined;
   const hasReview = !!review && review.moves.some(Boolean);
 
@@ -252,7 +313,24 @@ export function BoardScreen() {
 
         {!isPosition && game.moves.length > 0 && <AnalysisControls />}
 
-        {moveReview && move ? <MoveFeedback move={move} review={moveReview} opening={analysis.opening} /> : engineBox}
+        {retry && retryMove && retryReview ? (
+          <RetryPanel
+            move={retryMove}
+            review={retryReview}
+            state={retry}
+            onSolution={() => setRetry((r) => (r ? { ...r, solution: true } : r))}
+            onExit={() => setRetry(null)}
+          />
+        ) : moveReview && move ? (
+          <MoveFeedback
+            move={move}
+            review={moveReview}
+            opening={analysis.opening}
+            onRetry={analysis.status === 'done' && canRetry(moveReview) ? () => startRetry(move.ply) : undefined}
+          />
+        ) : (
+          engineBox
+        )}
 
         {!isPosition && evals.length > 1 && (
           <EvalGraph evals={evals} review={review} total={game.moves.length + 1} ply={inVariation ? variation!.fromPly : ply} onSelect={state.goTo} />

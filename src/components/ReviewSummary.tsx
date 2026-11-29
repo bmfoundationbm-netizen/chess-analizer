@@ -1,6 +1,7 @@
 import { CLASSIFICATIONS } from '../analysis/config';
 import type { OpeningInfo } from '../analysis/openings';
 import type { GameReview } from '../analysis/review';
+import { estimateRating } from '../analysis/rating';
 import type { GameRecord } from '../chess/types';
 import { useT, type MessageKey } from '../i18n';
 import { ClassIcon } from './ClassIcon';
@@ -23,6 +24,9 @@ export function ReviewSummary({ game, review, opening, onSelect }: Props) {
       <div className="summary__players">
         {(['w', 'b'] as const).map((c) => {
           const player = c === 'w' ? game.white : game.black;
+          const accuracy = acc ? (c === 'w' ? acc.white : acc.black) : undefined;
+          const ownMoves = game.moves.filter((m) => m.color === c).length;
+          const rating = review.complete && accuracy !== undefined ? estimateRating(accuracy, ownMoves) : null;
           return (
             <div key={c} className="summary__player">
               <span className="summary__name">
@@ -30,9 +34,14 @@ export function ReviewSummary({ game, review, opening, onSelect }: Props) {
                 {player.name || t(c === 'w' ? 'board.white' : 'board.black')}
               </span>
               <span className="summary__acc" title={t('summary.accuracy')}>
-                {fmt(acc ? (c === 'w' ? acc.white : acc.black) : undefined)}
+                {fmt(accuracy)}
               </span>
               <span className="summary__acc-label">{t('summary.accuracy')}</span>
+              {rating !== null && (
+                <span className="summary__rating" title={t('summary.ratingHint')}>
+                  {t('summary.rating', { n: rating })}
+                </span>
+              )}
             </div>
           );
         })}

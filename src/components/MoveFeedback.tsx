@@ -10,10 +10,12 @@ interface Props {
   move: MoveRecord;
   review: MoveReview;
   opening: OpeningInfo | null;
+  /** Si está, se ofrece «Reintentar» (solo para imprecisiones y errores). */
+  onRetry?: () => void;
 }
 
 /** Comentario de la jugada actual: qué fue, qué era mejor y la línea del motor. */
-export function MoveFeedback({ move, review, opening }: Props) {
+export function MoveFeedback({ move, review, opening, onRetry }: Props) {
   const t = useT();
   const cls = review.classification;
   const label = `${move.moveNumber}${move.color === 'w' ? '.' : '…'} ${move.san}`;
@@ -42,7 +44,14 @@ export function MoveFeedback({ move, review, opening }: Props) {
       {review.bestPv && review.bestPv.length > 1 && !playedBest && cls !== 'book' && (
         <p className="feedback__line">{formatLine(move.fenBefore, review.bestPv, 8)}</p>
       )}
-      <p className="feedback__meta">{t('feedback.accuracy', { n: Math.round(review.accuracy) })}</p>
+      <div className="feedback__foot">
+        <p className="feedback__meta">{t('feedback.accuracy', { n: Math.round(review.accuracy) })}</p>
+        {onRetry && (
+          <button type="button" className="btn btn--small" onClick={onRetry}>
+            ↻ {t('retry.button')}
+          </button>
+        )}
+      </div>
     </div>
   );
 }

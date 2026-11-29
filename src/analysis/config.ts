@@ -103,6 +103,17 @@ export interface AnalysisConfig {
 
   /** Valor de las piezas en peones. */
   pieceValues: Record<'p' | 'n' | 'b' | 'r' | 'q' | 'k', number>;
+
+  /**
+   * Rating estimado a partir de la precisión de la partida. Es una tabla
+   * aproximada (precisión → Elo) con interpolación lineal, armada con promedios
+   * públicos de precisión por rating. No es un rating oficial.
+   */
+  ratingEstimate: {
+    table: [accuracy: number, elo: number][];
+    /** Con menos jugadas propias que esto no se estima (la precisión es poco confiable). */
+    minMoves: number;
+  };
 }
 
 export const DEFAULT_CONFIG: AnalysisConfig = {
@@ -147,4 +158,22 @@ export const DEFAULT_CONFIG: AnalysisConfig = {
   },
 
   pieceValues: { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0 },
+
+  ratingEstimate: {
+    table: [
+      [50, 400],
+      [60, 600],
+      [65, 800],
+      [70, 1000],
+      [75, 1250],
+      [80, 1500],
+      [85, 1800],
+      [88, 2000],
+      [91, 2250],
+      [94, 2550],
+      [97, 2850],
+      [100, 3000],
+    ],
+    minMoves: 10,
+  },
 };

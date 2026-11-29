@@ -6,6 +6,7 @@ import { ImportScreen } from './components/ImportScreen';
 import { OnlineList } from './components/OnlineList';
 import { IconBack, IconGear, IconPlus, Logo } from './components/icons';
 import { SettingsScreen } from './components/SettingsScreen';
+import { InstallButton, PwaPrompts } from './components/PwaPrompts';
 import { useApplySettings } from './theme/useApplySettings';
 
 export function App() {
@@ -22,13 +23,20 @@ export function App() {
           <span className="brand__name">{t('app.name')}</span>
         </button>
         <nav className="topbar__actions">
+          <InstallButton />
           {screen === 'board' && returnTo && (
             <button type="button" className="btn btn--ghost btn--small" onClick={() => useStore.getState().goBack()}>
               <IconBack /> {t('app.back')}
             </button>
           )}
           {screen !== 'import' && screen !== 'settings' && (
-            <button type="button" className="btn btn--small" onClick={() => useStore.getState().showImport()}>
+            <button
+              type="button"
+              className="btn btn--small"
+              onClick={() => useStore.getState().showImport()}
+              aria-label={t('app.newGame')}
+              title={t('app.newGame')}
+            >
               <IconPlus /> <span className="hide-narrow">{t('app.newGame')}</span>
             </button>
           )}
@@ -49,6 +57,7 @@ export function App() {
       {screen === 'online' && <OnlineList />}
       {screen === 'board' && <BoardScreen />}
       {screen === 'settings' && <SettingsScreen />}
+      <PwaPrompts />
     </div>
   );
 }

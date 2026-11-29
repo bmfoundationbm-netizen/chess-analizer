@@ -4,8 +4,9 @@ Análisis de partidas de ajedrez gratis y 100 % en el navegador: sin servidor, s
 cuentas y sin costo. Las partidas se procesan en tu dispositivo con Stockfish
 compilado a WebAssembly.
 
-> Estado: **etapa 4 de 5** (base, PGN/FEN, motor, clasificación, precisión,
-> Chess.com y Lichess, temas). La PWA y el pulido final llegan en la etapa 5.
+Es una **PWA**: se puede instalar en el celular o la compu y, una vez
+cargada, funciona sin conexión (salvo la descarga de partidas de Chess.com y
+Lichess).
 
 ## Qué hace
 
@@ -30,23 +31,82 @@ compilado a WebAssembly.
   barra de evaluación y cada clasificación), 8 colores de tablero, 12 sets de
   piezas con licencia abierta, tamaño del tablero, sonidos y idioma. Los temas
   propios se guardan con nombre y se exportan o importan como JSON.
+- **Reintentar jugada**: en una imprecisión o un error, volvés a esa posición
+  y buscás algo mejor; la app te dice si lo encontraste (y te muestra la
+  solución si la pedís).
+- **Rating estimado** a partir de la precisión (muy aproximado, ver abajo).
 - Navegación con botones o teclado (← → para moverse, ↑ ↓ para ir al
   principio o al final, F para girar el tablero).
+- Interfaz en español, con estructura para traducir (`src/i18n/`; el inglés
+  está a medias).
 
 ## Cómo correrlo
 
-Hace falta Node.js 20 o más nuevo.
+Hace falta [Node.js](https://nodejs.org) 22.12 o más nuevo.
 
 ```bash
 npm install
 npm run dev        # servidor de desarrollo en http://localhost:5173
 npm test           # tests unitarios (Vitest)
-npm run build      # compila a dist/
-npm run preview    # sirve dist/ en http://localhost:4173
+npm run build      # compila a dist/ (chequea tipos antes)
+npm run preview    # sirve dist/ en http://localhost:4173, con el service worker
 ```
 
 `npm run dev`, `build` y `preview` copian primero el motor desde
-`node_modules/stockfish` a `public/engine/` (ese directorio no se versiona).
+`node_modules/stockfish` a `public/engine/`, y la licencia y las atribuciones
+a `public/` (esas copias no se versionan). El service worker solo existe en el
+build: para probar la PWA o el modo sin conexión, usá `npm run build` y
+`npm run preview`.
+
+Para probarlo en el celular en la misma red: `npm run dev -- --host` y entrá a
+la IP de la compu, puerto 5173.
+
+Otros scripts: `npm run openings` regenera las aperturas y `npm run pieces`
+vuelve a bajar los sets de piezas.
+
+## Publicarlo gratis
+
+El resultado de `npm run build` (la carpeta `dist/`) es un sitio estático: se
+puede subir a cualquier hosting. Las rutas son relativas, así que funciona
+tanto en la raíz de un dominio como en una subcarpeta.
+
+> **Licencia:** si publicás la app, la GPL te pide ofrecer el código fuente.
+> La pantalla de configuración tiene un enlace «Código fuente» que apunta a la
+> variable `VITE_SOURCE_URL` (por defecto, este repositorio). Si el repo es
+> privado, hacelo público o cambiá esa URL por una donde se pueda bajar el código.
+
+### Cloudflare Pages (recomendado)
+
+Es gratis también con repos privados y respeta el archivo `public/_headers`,
+que activa el **motor multi-hilo** (2 a 4 veces más rápido).
+
+1. En [dash.cloudflare.com](https://dash.cloudflare.com) → *Workers & Pages* →
+   *Create* → *Pages* → *Connect to Git* y elegí el repositorio.
+2. *Framework preset*: ninguno. *Build command*: `npm run build`.
+   *Build output directory*: `dist`.
+3. En *Environment variables* agregá `NODE_VERSION` = `24` (y, si querés,
+   `VITE_SOURCE_URL` con la URL pública del código).
+4. *Save and Deploy*. Cada push a `main` vuelve a publicar.
+
+Para comprobarlo: abrí una partida en la app publicada y mirá el panel de
+análisis; tiene que decir «Stockfish 19 lite · N hilos» (con un hilo dice
+«1 hilo»).
+
+### GitHub Pages
+
+Es gratis en repos **públicos** (en privados necesita un plan pago). GitHub
+Pages no deja configurar headers, así que el motor corre con un hilo.
+
+1. *Settings* → *Pages* → *Source*: **GitHub Actions**.
+2. *Actions* → **Deploy a GitHub Pages** → *Run workflow*
+   (`.github/workflows/deploy-pages.yml`).
+3. La app queda en `https://<usuario>.github.io/<repo>/`.
+
+### Integración continua
+
+`.github/workflows/ci.yml` corre los tests y el build en cada push a `main` y
+en cada pull request (en repos privados usa minutos del plan gratuito de
+GitHub Actions; tarda 1 a 2 minutos).
 
 ## El motor
 
@@ -128,6 +188,32 @@ Los clientes están en `src/api/` y se prueban con respuestas simuladas
 (`src/api/api.test.ts`): 404, 401, 429 con espera, errores de red, NDJSON que
 llega cortado en pedazos y que nunca haya dos requests en paralelo.
 
+## Tests
+
+`npm test` corre más de 130 tests unitarios con Vitest:
+
+- **Clasificación** (`src/analysis/classify.test.ts`): cada umbral, mate como
+  extremo, libro, Genial, Brillante (incluidos los sacrificios de Morphy), y una
+  revisión completa con evaluaciones simuladas.
+- **Precisión** (`src/analysis/accuracy.test.ts`): los mismos casos de prueba
+  que usa Lichess.
+- **PGN y FEN** (`src/chess/*.test.ts`): varias partidas, comentarios,
+  variantes, relojes, coronaciones, posiciones imposibles.
+- **Motor** (`src/engine/engine.test.ts`): protocolo UCI, cola, cancelación,
+  caché y una integración con el Stockfish WASM real corriendo en Node.
+- **APIs** (`src/api/api.test.ts`): Chess.com y Lichess con respuestas simuladas.
+- **Temas, sonidos, reintentar y rating** (`src/theme`, `src/analysis`).
+
+## PWA y modo sin conexión
+
+- `vite-plugin-pwa` genera el manifest y un service worker que deja en caché
+  todo lo necesario para analizar sin conexión: la app, los dos motores
+  (≈ 3,5 MB), las piezas y las aperturas (≈ 5 MB en total).
+- Cuando hay una versión nueva aparece un aviso con «Actualizar».
+- El botón «Instalar» aparece en los navegadores que lo permiten (Chrome,
+  Edge, Android). En iPhone o iPad: botón Compartir → «Agregar a inicio».
+- Los íconos son propios (`public/icons/`, fuente en SVG).
+
 ## Cómo se clasifican las jugadas
 
 Todos los parámetros están en [`src/analysis/config.ts`](src/analysis/config.ts).
@@ -200,6 +286,23 @@ en una, ni si después de la jugada quien mueve queda por debajo de 30 %.
 En la partida de la ópera de Morphy salen brillantes 10. Cxb5, 13. Txd7 y
 16. Db8+.
 
+### Reintentar jugada
+
+Se ofrece en imprecisiones, errores y errores graves. Cada intento se juzga
+primero con las 2 líneas que el motor ya calculó para esa posición; si la
+jugada no estaba entre ellas, el motor la evalúa con una búsqueda corta
+(profundidad 14 como máximo). «La mejor» si no pierde nada, «está bien» si
+pierde hasta 5 puntos de win%, y si no, «no mejora». Los intentos no
+modifican la partida.
+
+### Rating estimado
+
+Una tabla aproximada de precisión → Elo (en `config.ts`, `ratingEstimate`),
+armada con promedios públicos de precisión por rating, con interpolación
+lineal. No se calcula con menos de 10 jugadas propias. **Es una estimación
+gruesa:** una sola partida dice poco del nivel real y no se compara con
+ningún rating oficial.
+
 ### Precisión
 
 Igual que Lichess (verificado contra `AccuracyPercent.scala` de lila y
@@ -229,6 +332,8 @@ src/
   i18n/         textos en español (es.ts) y en inglés (en.ts)
   data/         aperturas generadas (openings.json)
 scripts/        copiar el motor, generar las aperturas, bajar los sets de piezas
+public/         piezas, íconos, _headers (Cloudflare)
+.github/        CI y deploy a GitHub Pages
 ```
 
 ## Licencia
