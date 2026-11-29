@@ -28,7 +28,26 @@ El texto de la licencia de Stockfish se copia junto al motor
 
 | Recurso | Autor | Licencia |
 | --- | --- | --- |
-| Piezas «cburnett» (incluidas en chessground) | [Colin M.L. Burnett](https://en.wikipedia.org/wiki/User:Cburnett) | [GPLv2+](https://www.gnu.org/licenses/gpl-2.0.txt) |
+| Piezas «cburnett» (incluidas en chessground y en `public/pieces/cburnett`) | [Colin M.L. Burnett](https://en.wikipedia.org/wiki/User:Cburnett) | [GPLv2+](https://www.gnu.org/licenses/gpl-2.0.txt) |
+| Piezas «merida» | Armando Hernandez Marroquin | GPLv2+ |
+| Piezas «chessnut» | [Alexis Luengas](https://github.com/LexLuengas/chessnut-pieces) | Apache-2.0 |
+| Piezas «mpchess» | [Maxime Chupin](https://github.com/chupinmaxime) | GPLv3+ |
+| Piezas «fantasy», «celtic» y «spatial» | [Maurizio Monge](https://github.com/maurimo/chess-art) | MIT |
+| Piezas «rhosgfx» | [RhosGFX](https://rhosgfx.itch.io/) | CC0-1.0 |
+| Piezas «shapes» | [flugsio](https://github.com/flugsio/chess_shapes) | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
+| Piezas «kiwen-suwi» | [neverRare](https://github.com/neverRare) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Piezas «totoy» | Kosal Sen | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+| Piezas «papercut» | [Nikolay Anzarov](https://nikoichu.itch.io/) | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+
+Los sets de piezas se copiaron sin cambios de
+[lila/public/piece](https://github.com/lichess-org/lila/tree/master/public/piece)
+(`npm run pieces`); las licencias son las que figuran en
+[lila/COPYING.md](https://github.com/lichess-org/lila/blob/master/COPYING.md) y
+se repiten en `public/pieces/LICENSES.md`. Solo se incluyeron sets con licencia
+compatible con GPL-3.0: ninguno «no comercial» ni AGPL.
+
+Los colores de los temas y de los tableros son propios. Los sonidos se generan
+con WebAudio en el momento (no hay archivos de audio).
 
 Los íconos de la interfaz, los de clasificación y el logo son propios de este
 proyecto (GPL-3.0-or-later). No se usan íconos, logos ni imágenes de Chess.com.

@@ -39,4 +39,9 @@ export const en: Partial<Record<MessageKey, string>> = {
   'class.mistake': 'Mistake',
   'class.blunder': 'Blunder',
   'summary.accuracy': 'Accuracy',
+  'settings.title': 'Settings',
+  'settings.themes': 'Interface theme',
+  'settings.pieces': 'Pieces',
+  'settings.language': 'Language',
+  'settings.sound': 'Move sounds',
 };

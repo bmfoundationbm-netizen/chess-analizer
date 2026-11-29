@@ -9,7 +9,8 @@ import type { PieceSymbol, Square } from '../chess/types';
 import { useKeyboardNav } from '../hooks/useKeyboardNav';
 import { useT, type MessageKey } from '../i18n';
 import { useAnalysis, useLive } from '../state/analysis';
-import { usePrefs } from '../state/prefs';
+import { useSettings } from '../state/settings';
+import { playSound, soundFor } from '../sound/sound';
 import { currentFen, currentMove, useStore } from '../state/store';
 import { AnalysisControls } from './AnalysisControls';
 import { Board } from './Board';
@@ -51,7 +52,7 @@ export function BoardScreen() {
   const [resetKey, setResetKey] = useState(0);
   const [tab, setTab] = useState<'moves' | 'summary'>('moves');
   const [copied, copy] = useCopy();
-  const arrows = usePrefs((s) => s.arrows);
+  const arrows = useSettings((s) => s.arrows);
   const panelRef = useRef<HTMLElement>(null);
   useKeyboardNav(!pending);
 
@@ -116,6 +117,16 @@ export function BoardScreen() {
     if (panel && panel.scrollHeight > panel.clientHeight) panel.scrollTo({ top: 0, behavior: 'smooth' });
     else window.scrollTo({ top: 0, behavior: 'smooth' });
   }, []);
+
+  // Sonido al avanzar de a una jugada (o al jugar), no al saltar ni al retroceder.
+  const prevMove = useRef(move);
+  useEffect(() => {
+    const prev = prevMove.current;
+    prevMove.current = move;
+    if (!move || !useSettings.getState().sound) return;
+    const forward = prev ? move.ply === prev.ply + 1 && move.fenBefore === prev.fenAfter : move.ply === 1;
+    if (forward) playSound(soundFor(move));
+  }, [move]);
 
   const lastMove = useMemo<[Square, Square] | undefined>(() => (move ? [move.from, move.to] : undefined), [move]);
 
@@ -265,7 +276,7 @@ export function BoardScreen() {
 
         <div className="panel__tools">
           <label className="toggle">
-            <input type="checkbox" checked={arrows} onChange={(e) => usePrefs.getState().set({ arrows: e.target.checked })} />
+            <input type="checkbox" checked={arrows} onChange={(e) => useSettings.getState().set({ arrows: e.target.checked })} />
             <span>{t('board.arrows')}</span>
           </label>
           <button type="button" className="btn btn--ghost btn--small" onClick={() => copy('fen', fen)}>

@@ -15,7 +15,8 @@
     "typecheck": "tsc --noEmit -p tsconfig.json",
     "test": "vitest run",
     "test:watch": "vitest",
-    "openings": "node scripts/build-openings.mjs"
+    "openings": "node scripts/build-openings.mjs",
+    "pieces": "node scripts/fetch-pieces.mjs"
   },
   "dependencies": {
     "chess.js": "^1.4.0",

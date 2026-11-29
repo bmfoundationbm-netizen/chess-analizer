@@ -8,6 +8,7 @@ import 'chessground/assets/chessground.cburnett.css';
 import { legalDests } from '../chess/line';
 import { sideToMove } from '../chess/fen';
 import type { Square } from '../chess/types';
+import { useSettings } from '../state/settings';
 
 export interface BoardProps {
   fen: string;
@@ -34,7 +35,11 @@ export function Board({ fen, orientation, lastMove, check, interactive, onMove, 
 
   useEffect(() => {
     if (!el.current) return;
+    // Se crea ya con la posición real: si no, anima desde la posición inicial.
     api.current = Chessground(el.current, {
+      fen,
+      orientation,
+      lastMove: lastMove as Key[] | undefined,
       coordinates: true,
       animation: { enabled: true, duration: 180 },
       highlight: { lastMove: true, check: true },
@@ -49,7 +54,7 @@ export function Board({ fen, orientation, lastMove, check, interactive, onMove, 
         enabled: true,
         visible: true,
         brushes: {
-          // Flechas propias: la mejor jugada (la que faltó) y las líneas del motor.
+          // Los colores de «best» y «engine» los pone el tema (ver efecto de abajo).
           best: { key: 'best', color: '#3fae5d', opacity: 0.85, lineWidth: 12 },
           engine: { key: 'engine', color: '#3d7fd6', opacity: 0.8, lineWidth: 11 },
           engine2: { key: 'engine2', color: '#3d7fd6', opacity: 0.4, lineWidth: 8 },
@@ -85,6 +90,21 @@ export function Board({ fen, orientation, lastMove, check, interactive, onMove, 
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fen, orientation, lastKey, check, interactive, resetKey]);
+
+  // Colores de las flechas según el tema activo.
+  const arrowBest = useSettings((s) => s.theme().arrows.best);
+  const arrowEngine = useSettings((s) => s.theme().arrows.engine);
+  useEffect(() => {
+    const cg = api.current;
+    if (!cg) return;
+    const brushes = cg.state.drawable.brushes;
+    brushes.best = { key: 'best', color: arrowBest, opacity: 0.85, lineWidth: 12 };
+    brushes.engine = { key: 'engine', color: arrowEngine, opacity: 0.8, lineWidth: 11 };
+    brushes.engine2 = { key: 'engine2', color: arrowEngine, opacity: 0.4, lineWidth: 8 };
+    cg.redrawAll();
+    cg.setAutoShapes(shapes ?? []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [arrowBest, arrowEngine]);
 
   useEffect(() => {
     api.current?.setAutoShapes(shapes ?? []);

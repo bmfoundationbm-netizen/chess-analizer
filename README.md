@@ -4,9 +4,8 @@ Análisis de partidas de ajedrez gratis y 100 % en el navegador: sin servidor, s
 cuentas y sin costo. Las partidas se procesan en tu dispositivo con Stockfish
 compilado a WebAssembly.
 
-> Estado: **etapa 3 de 5** (base, PGN/FEN, motor, clasificación, precisión y
-> descarga de partidas de Chess.com y Lichess). Los temas y la PWA llegan en
-> las etapas siguientes.
+> Estado: **etapa 4 de 5** (base, PGN/FEN, motor, clasificación, precisión,
+> Chess.com y Lichess, temas). La PWA y el pulido final llegan en la etapa 5.
 
 ## Qué hace
 
@@ -26,6 +25,11 @@ compilado a WebAssembly.
   jugada y el ícono de la clasificación sobre la casilla.
 - Variantes: jugar otra cosa en cualquier punto abre una variante, y el motor la
   analiza en vivo.
+- **Temas**: cinco incluidos (Oscuro, Claro, Medianoche, Bosque, Alto
+  contraste), editor de colores (interfaz, casillas, resaltados, flechas,
+  barra de evaluación y cada clasificación), 8 colores de tablero, 12 sets de
+  piezas con licencia abierta, tamaño del tablero, sonidos y idioma. Los temas
+  propios se guardan con nombre y se exportan o importan como JSON.
 - Navegación con botones o teclado (← → para moverse, ↑ ↓ para ir al
   principio o al final, F para girar el tablero).
 
@@ -62,6 +66,36 @@ Cada modo tiene, además de la profundidad, un tope de tiempo por posición
 (1,5 s, 4 s y 15 s): en una PC casi nunca corta antes de llegar a la
 profundidad, pero en un celular evita esperas de varios minutos. Se cambia en
 `src/analysis/config.ts` (`timeCapsMs`, 0 = sin tope).
+
+## Temas y personalización
+
+Todo está en la pantalla de configuración (el engranaje de arriba a la
+derecha) y se guarda en `localStorage` del navegador.
+
+- Los colores son **variables CSS** (`--bg`, `--accent`, `--sq-light`,
+  `--cls-blunder`, …) que se escriben en `<html>`; ver `src/theme/apply.ts`.
+- Al cambiar un color de un tema incluido se crea una copia propia
+  («Oscuro (personalizado)») y se edita esa: los incluidos no se pisan.
+- **Exportar/importar**: un tema es un JSON como este (los colores que falten
+  se completan con el tema base y todo lo que no sea un color `#rrggbb` se
+  ignora):
+
+  ```json
+  {
+    "app": "chess-analizer",
+    "version": 1,
+    "theme": {
+      "name": "Mi tema",
+      "ui": { "scheme": "dark", "bg": "#15171c", "accent": "#e3a33b", "…": "…" },
+      "board": { "light": "#dcd3c1", "dark": "#8b7660", "lastMove": "#e3a33b", "…": "…" },
+      "arrows": { "best": "#3fae5d", "engine": "#3d7fd6" },
+      "eval": { "white": "#f1eee6", "black": "#2e3038" },
+      "classes": { "brilliant": "#1fb5c4", "blunder": "#e0473b", "…": "…" }
+    }
+  }
+  ```
+- Los sets de piezas están en `public/pieces/` (se bajan con
+  `npm run pieces`); sus licencias, en `ATTRIBUTIONS.md`.
 
 ## Chess.com y Lichess
 
@@ -186,13 +220,15 @@ Igual que Lichess (verificado contra `AccuracyPercent.scala` de lila y
 src/
   analysis/     win%, precisión, clasificación, sacrificios, aperturas, config
   api/          clientes de Chess.com y Lichess, cola de requests, filtros
+  theme/        temas, variables CSS, importar/exportar, sets de piezas
+  sound/        sonidos sintetizados con WebAudio
   engine/       Stockfish: protocolo UCI, cola, caché IndexedDB, análisis de partidas
   chess/        reglas, PGN y FEN (sobre chess.js), sin React
   state/        estado global (zustand): partida, análisis, motor en vivo, descargas
   components/   interfaz: tablero (chessground), gráfico, resumen, etc.
   i18n/         textos en español (es.ts) y en inglés (en.ts)
   data/         aperturas generadas (openings.json)
-scripts/        copiar el motor, generar las aperturas
+scripts/        copiar el motor, generar las aperturas, bajar los sets de piezas
 ```
 
 ## Licencia

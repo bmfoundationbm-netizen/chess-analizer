@@ -4,12 +4,15 @@ import { BoardScreen } from './components/BoardScreen';
 import { GameList } from './components/GameList';
 import { ImportScreen } from './components/ImportScreen';
 import { OnlineList } from './components/OnlineList';
-import { IconBack, IconPlus, Logo } from './components/icons';
+import { IconBack, IconGear, IconPlus, Logo } from './components/icons';
+import { SettingsScreen } from './components/SettingsScreen';
+import { useApplySettings } from './theme/useApplySettings';
 
 export function App() {
   const t = useT();
   const screen = useStore((s) => s.screen);
   const returnTo = useStore((s) => s.returnTo);
+  useApplySettings();
 
   return (
     <div className="app">
@@ -24,17 +27,28 @@ export function App() {
               <IconBack /> {t('app.back')}
             </button>
           )}
-          {screen !== 'import' && (
+          {screen !== 'import' && screen !== 'settings' && (
             <button type="button" className="btn btn--small" onClick={() => useStore.getState().showImport()}>
-              <IconPlus /> {t('app.newGame')}
+              <IconPlus /> <span className="hide-narrow">{t('app.newGame')}</span>
             </button>
           )}
+          <button
+            type="button"
+            className={'btn btn--small btn--icon' + (screen === 'settings' ? ' is-active' : '')}
+            onClick={() => useStore.getState().toggleSettings()}
+            aria-label={t('settings.title')}
+            aria-pressed={screen === 'settings'}
+            title={t('settings.title')}
+          >
+            <IconGear />
+          </button>
         </nav>
       </header>
       {screen === 'import' && <ImportScreen />}
       {screen === 'list' && <GameList />}
       {screen === 'online' && <OnlineList />}
       {screen === 'board' && <BoardScreen />}
+      {screen === 'settings' && <SettingsScreen />}
     </div>
   );
 }
