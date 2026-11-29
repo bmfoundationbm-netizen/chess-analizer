@@ -1,0 +1,83 @@
+/**
+ * Textos de la interfaz en español. Es el idioma de referencia: las claves
+ * de los demás idiomas salen de acá. Las variables van entre llaves: {n}.
+ */
+export const es = {
+  'app.name': 'Chess Analizer',
+  'app.tagline': 'Análisis de partidas gratis, en tu navegador',
+  'app.newGame': 'Nueva partida',
+  'app.back': 'Volver',
+
+  'import.title': 'Cargar una partida',
+  'import.tab.pgn': 'PGN',
+  'import.tab.fen': 'Posición (FEN)',
+  'import.pgn.label': 'Pegá una o varias partidas en PGN',
+  'import.pgn.placeholder': '[Event "..."]\n1. e4 e5 2. Nf3 Nc6 ...',
+  'import.pgn.load': 'Cargar PGN',
+  'import.pgn.upload': 'Subir archivo .pgn',
+  'import.pgn.drop': 'o soltá el archivo acá',
+  'import.pgn.sample': 'Probar con una partida de ejemplo',
+  'import.fen.label': 'Pegá una posición en FEN',
+  'import.fen.load': 'Analizar posición',
+  'import.fen.start': 'Usar la posición inicial',
+  'import.fen.hint': 'Podés pegar solo la colocación de piezas: se asume que mueven las blancas.',
+  'import.privacy': 'Todo se procesa en tu dispositivo. No se sube nada a ningún servidor.',
+
+  'error.pgn.empty': 'No encontré ninguna partida en el texto.',
+  'error.pgn.illegal': 'La partida tiene una jugada ilegal.',
+  'error.pgn.syntax': 'No pude leer el PGN: revisá que el formato sea correcto.',
+  'error.pgn.variant': 'Esta variante no está soportada ({variant}). Solo ajedrez clásico.',
+  'error.file': 'No pude leer el archivo.',
+  'error.fen.empty': 'Escribí o pegá un FEN.',
+  'error.fen.format': 'El FEN no tiene el formato correcto (8 filas separadas por "/").',
+  'error.fen.kings': 'Tiene que haber exactamente un rey de cada color.',
+  'error.fen.pawnsOnBackRank': 'No puede haber peones en la primera ni en la última fila.',
+  'error.fen.opponentInCheck': 'El bando que no mueve está en jaque: la posición es imposible.',
+  'error.fen.invalid': 'El FEN no es válido.',
+  'error.detail': 'Detalle: {detail}',
+
+  'list.title': '{n} partidas encontradas',
+  'list.filter': 'Buscar por jugador o evento',
+  'list.moves': '{n} jugadas',
+  'list.open': 'Abrir',
+  'list.empty': 'Ninguna partida coincide con la búsqueda.',
+  'list.unknownPlayer': 'Desconocido',
+
+  'board.flip': 'Girar tablero',
+  'board.first': 'Ir al principio',
+  'board.prev': 'Jugada anterior',
+  'board.next': 'Jugada siguiente',
+  'board.last': 'Ir al final',
+  'board.white': 'Blancas',
+  'board.black': 'Negras',
+  'board.toMove.w': 'Mueven las blancas',
+  'board.toMove.b': 'Mueven las negras',
+  'board.copyFen': 'Copiar FEN',
+  'board.copyPgn': 'Copiar PGN',
+  'board.copied': 'Copiado',
+  'board.keys': 'Teclado: ← → para moverte, ↑ ↓ para ir al principio o al final, F para girar.',
+  'board.position': 'Análisis de posición',
+  'board.positionHint': 'Mové las piezas para explorar líneas desde esta posición.',
+  'board.variation': 'Variante',
+  'board.backToGame': 'Volver a la partida',
+  'board.noMoves': 'Todavía no hay jugadas.',
+
+  'promotion.title': 'Elegí la pieza para coronar',
+  'promotion.cancel': 'Cancelar',
+  'piece.q': 'Dama',
+  'piece.r': 'Torre',
+  'piece.b': 'Alfil',
+  'piece.n': 'Caballo',
+
+  'end.checkmate': 'Jaque mate',
+  'end.stalemate': 'Ahogado',
+  'end.insufficient': 'Tablas por material insuficiente',
+  'end.fiftyMoves': 'Tablas por la regla de 50 jugadas',
+
+  'result.1-0': 'Ganan las blancas',
+  'result.0-1': 'Ganan las negras',
+  'result.1/2-1/2': 'Tablas',
+  'result.*': 'Sin resultado',
+} as const;
+
+export type MessageKey = keyof typeof es;
