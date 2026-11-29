@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useLayoutEffect, useRef } from 'react';
 import { Chessground } from 'chessground';
 import type { Api } from 'chessground/api';
 import type { DrawShape } from 'chessground/draw';
@@ -32,8 +32,24 @@ export function Board({ fen, orientation, lastMove, check, interactive, onMove, 
   const api = useRef<Api | null>(null);
   const onMoveRef = useRef(onMove);
   onMoveRef.current = onMove;
+  const shapesRef = useRef(shapes);
+  shapesRef.current = shapes;
 
-  useEffect(() => {
+  /**
+   * Dibuja flechas e íconos solo si el tablero tiene tamaño: con 0×0 (fuera de
+   * la página o todavía sin layout) chessground calcula coordenadas NaN.
+   */
+  const drawShapes = () => {
+    const cg = api.current;
+    const node = el.current;
+    if (!cg || !node) return;
+    if (!node.isConnected || node.clientWidth === 0 || node.clientHeight === 0) return;
+    cg.setAutoShapes(shapesRef.current ?? []);
+  };
+
+  // useLayoutEffect: el tablero se destruye antes de que el navegador pinte, así
+  // el ResizeObserver interno de chessground no llega a redibujarlo ya fuera de la página.
+  useLayoutEffect(() => {
     if (!el.current) return;
     // Se crea ya con la posición real: si no, anima desde la posición inicial.
     api.current = Chessground(el.current, {
@@ -65,13 +81,23 @@ export function Board({ fen, orientation, lastMove, check, interactive, onMove, 
         },
       },
     });
-    const observer = new ResizeObserver(() => api.current?.redrawAll());
-    observer.observe(el.current);
+    const node = el.current;
+    const observer = new ResizeObserver(() => {
+      if (node.clientWidth === 0 || node.clientHeight === 0) return;
+      api.current?.redrawAll();
+      drawShapes();
+    });
+    observer.observe(node);
     return () => {
       observer.disconnect();
+      // Sin flechas antes de destruir: si chessground tenía un redibujado
+      // pendiente, ya no dibuja nada fuera de la página.
+      api.current?.setAutoShapes([]);
+      api.current?.setShapes([]);
       api.current?.destroy();
       api.current = null;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const lastKey = lastMove?.join('');
@@ -102,12 +128,13 @@ export function Board({ fen, orientation, lastMove, check, interactive, onMove, 
     brushes.engine = { key: 'engine', color: arrowEngine, opacity: 0.8, lineWidth: 11 };
     brushes.engine2 = { key: 'engine2', color: arrowEngine, opacity: 0.4, lineWidth: 8 };
     cg.redrawAll();
-    cg.setAutoShapes(shapes ?? []);
+    drawShapes();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [arrowBest, arrowEngine]);
 
   useEffect(() => {
-    api.current?.setAutoShapes(shapes ?? []);
+    drawShapes();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shapes]);
 
   return <div ref={el} className="board" />;

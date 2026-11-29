@@ -204,6 +204,20 @@ llega cortado en pedazos y que nunca haya dos requests en paralelo.
 - **APIs** (`src/api/api.test.ts`): Chess.com y Lichess con respuestas simuladas.
 - **Temas, sonidos, reintentar y rating** (`src/theme`, `src/analysis`).
 
+Además hay pruebas en un navegador real (`e2e/`, con Playwright y el Chrome
+instalado; `CHROME_PATH` cambia la ruta), una por etapa: carga de PGN/FEN,
+análisis con el motor, Chess.com y Lichess, temas, PWA sin conexión y
+reintentar jugada.
+
+```bash
+npm run build && npm run preview   # en una terminal
+npm run e2e                        # en otra
+```
+
+La etapa 3 hace unas pocas requests reales a la API pública de Chess.com. A
+Lichess no se le manda nada: sus respuestas se simulan en el navegador, porque
+Lichess rechaza a los navegadores automatizados y eso se respeta.
+
 ## PWA y modo sin conexión
 
 - `vite-plugin-pwa` genera el manifest y un service worker que deja en caché

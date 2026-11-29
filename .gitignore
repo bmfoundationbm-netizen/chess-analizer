@@ -8,3 +8,4 @@ public/engine/
 public/LICENSE.txt
 public/ATTRIBUTIONS.md
 src/**/_probe*
+e2e/shots/
