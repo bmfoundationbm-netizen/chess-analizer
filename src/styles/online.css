@@ -1,0 +1,162 @@
+/* Descarga de partidas de Chess.com y Lichess, y lista con filtros. */
+
+.field-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.checks {
+  display: flex;
+  flex-flow: row wrap;
+  gap: 6px 14px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.checks legend {
+  width: 100%;
+  margin-bottom: 6px;
+}
+
+.check {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  cursor: pointer;
+}
+
+.check input {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--accent);
+}
+
+.token {
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+}
+
+.token summary {
+  cursor: pointer;
+  font-weight: 600;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+}
+
+.token[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.fetching {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fetching__text {
+  color: var(--text-dim);
+  font-size: 0.88rem;
+}
+
+.progress__bar.is-indeterminate {
+  animation: slide 1.2s ease-in-out infinite;
+}
+
+@keyframes slide {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(340%);
+  }
+}
+
+.filters {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+
+.filters__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.filters .field__label {
+  font-size: 0.85rem;
+}
+
+.chip.is-active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text);
+}
+
+.online-row {
+  flex-direction: row !important;
+  align-items: center;
+  gap: 12px;
+}
+
+.online-row__main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+.online-row__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.online-row .game-row__meta {
+  justify-content: flex-start;
+  max-width: none;
+}
+
+.outcome {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  font-weight: 800;
+}
+
+.outcome--win {
+  background: color-mix(in srgb, var(--cls-best) 25%, transparent);
+  color: var(--cls-best);
+}
+
+.outcome--loss {
+  background: color-mix(in srgb, var(--cls-blunder) 22%, transparent);
+  color: var(--cls-blunder);
+}
+
+.outcome--draw,
+.outcome--unknown {
+  background: var(--surface-3);
+  color: var(--text-dim);
+}
+
+@media (min-width: 700px) {
+  .filters__row {
+    grid-template-columns: repeat(4, 1fr);
+  }
+}

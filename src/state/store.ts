@@ -1,7 +1,7 @@
 import { create } from 'zustand';
 import type { GameRecord, GameSummary, MoveRecord } from '../chess/types';
 
-export type Screen = 'import' | 'list' | 'board';
+export type Screen = 'import' | 'list' | 'online' | 'board';
 export type Orientation = 'white' | 'black';
 
 /** Línea alternativa que la persona juega desde una posición de la partida. */
@@ -21,10 +21,14 @@ interface State {
   /** Si es mayor que 0, estamos parados en la jugada `varIndex` de la variante. */
   varIndex: number;
   orientation: Orientation;
+  /** A qué lista vuelve el botón «Volver» desde el tablero. */
+  returnTo: 'list' | 'online' | null;
 
   showImport(): void;
   showCollection(list: GameSummary[]): void;
-  openGame(game: GameRecord, orientation?: Orientation): void;
+  showOnline(): void;
+  openGame(game: GameRecord, orientation?: Orientation, from?: 'list' | 'online'): void;
+  goBack(): void;
   goTo(ply: number): void;
   goToVariation(index: number): void;
   step(delta: number): void;
@@ -43,12 +47,19 @@ export const useStore = create<State>((set, get) => ({
   variation: null,
   varIndex: 0,
   orientation: 'white',
+  returnTo: null,
 
   showImport: () => set({ screen: 'import' }),
   showCollection: (collection) => set({ collection, screen: 'list' }),
+  showOnline: () => set({ screen: 'online' }),
 
-  openGame: (game, orientation = 'white') =>
-    set({ game, orientation, ply: 0, variation: null, varIndex: 0, screen: 'board' }),
+  openGame: (game, orientation = 'white', from) =>
+    set({ game, orientation, ply: 0, variation: null, varIndex: 0, screen: 'board', returnTo: from ?? null }),
+
+  goBack: () => {
+    const { returnTo } = get();
+    set({ screen: returnTo ?? 'import' });
+  },
 
   goTo: (ply) => {
     const { game } = get();

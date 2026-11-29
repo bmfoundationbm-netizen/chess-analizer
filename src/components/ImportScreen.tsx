@@ -6,8 +6,9 @@ import { useT, type MessageKey } from '../i18n';
 import { useStore } from '../state/store';
 import { IconUpload } from './icons';
 import { loadPgnText } from './importers';
+import { ChessComTab, LichessTab } from './OnlineImport';
 
-type Tab = 'pgn' | 'fen';
+type Tab = 'pgn' | 'fen' | 'chesscom' | 'lichess';
 
 function PgnTab() {
   const t = useT();
@@ -142,10 +143,16 @@ function FenTab() {
 
 export function ImportScreen() {
   const t = useT();
-  const [tab, setTab] = useState<Tab>('pgn');
+  const [tab, setTab] = useState<Tab>(() => (sessionStorage.getItem('ca.importTab') as Tab | null) ?? 'pgn');
+  const choose = (next: Tab) => {
+    setTab(next);
+    sessionStorage.setItem('ca.importTab', next);
+  };
   const tabs: { id: Tab; label: string }[] = [
     { id: 'pgn', label: t('import.tab.pgn') },
     { id: 'fen', label: t('import.tab.fen') },
+    { id: 'chesscom', label: t('import.tab.chesscom') },
+    { id: 'lichess', label: t('import.tab.lichess') },
   ];
 
   return (
@@ -162,14 +169,17 @@ export function ImportScreen() {
               aria-selected={tab === x.id}
               aria-controls={`panel-${x.id}`}
               className={'tabs__tab' + (tab === x.id ? ' is-active' : '')}
-              onClick={() => setTab(x.id)}
+              onClick={() => choose(x.id)}
             >
               {x.label}
             </button>
           ))}
         </div>
         <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="tabs__panel">
-          {tab === 'pgn' ? <PgnTab /> : <FenTab />}
+          {tab === 'pgn' && <PgnTab />}
+          {tab === 'fen' && <FenTab />}
+          {tab === 'chesscom' && <ChessComTab />}
+          {tab === 'lichess' && <LichessTab />}
         </div>
       </div>
       <p className="privacy">{t('import.privacy')}</p>

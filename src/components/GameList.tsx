@@ -23,7 +23,7 @@ export function GameList() {
   const open = (index: number) => {
     const summary = collection[index];
     try {
-      useStore.getState().openGame(parsePgnGame(summary.raw));
+      useStore.getState().openGame(parsePgnGame(summary.raw), 'white', 'list');
     } catch (e) {
       setErrors((prev) => ({ ...prev, [index]: pgnErrorMessage(e) }));
     }

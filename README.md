@@ -4,14 +4,16 @@ Análisis de partidas de ajedrez gratis y 100 % en el navegador: sin servidor, s
 cuentas y sin costo. Las partidas se procesan en tu dispositivo con Stockfish
 compilado a WebAssembly.
 
-> Estado: **etapa 2 de 5** (base, PGN/FEN, motor, clasificación y precisión).
-> Las APIs de Chess.com y Lichess, los temas y la PWA llegan en las etapas
-> siguientes.
+> Estado: **etapa 3 de 5** (base, PGN/FEN, motor, clasificación, precisión y
+> descarga de partidas de Chess.com y Lichess). Los temas y la PWA llegan en
+> las etapas siguientes.
 
 ## Qué hace
 
 - Pegar o subir un PGN, con una o varias partidas (si hay varias, aparece una
   lista con buscador).
+- Traer las partidas de un usuario de **Chess.com** o **Lichess**, con filtros
+  por ritmo, fecha, resultado y color.
 - Pegar un FEN para estudiar una posición: el motor muestra las 3 mejores
   líneas y se puede jugar desde ahí (tocar una línea la juega).
 - **Revisión de la partida** con Stockfish 19: tres profundidades (rápido 12,
@@ -60,6 +62,37 @@ Cada modo tiene, además de la profundidad, un tope de tiempo por posición
 (1,5 s, 4 s y 15 s): en una PC casi nunca corta antes de llegar a la
 profundidad, pero en un celular evita esperas de varios minutos. Se cambia en
 `src/analysis/config.ts` (`timeCapsMs`, 0 = sin tope).
+
+## Chess.com y Lichess
+
+Las dos APIs se llaman directo desde el navegador (las dos responden con
+`Access-Control-Allow-Origin: *`, verificado). Todas las requests de la app
+pasan por una cola única: **nunca hay dos a la vez**. Ante errores de red o
+5xx se reintenta con espera creciente (1 s, 2 s, 4 s); ante un **429** se
+espera lo que diga `Retry-After` o, como mínimo, 5 s en Chess.com y **60 s en
+Lichess** (lo que pide su documentación), mostrando la cuenta en pantalla.
+
+- **Chess.com** (API pública, sin clave):
+  `GET https://api.chess.com/pub/player/{usuario}/games/archives` y después
+  cada mes `…/games/{AAAA}/{MM}`, del más nuevo al más viejo, hasta los meses
+  elegidos. No hay límite si las requests van de a una. Solo se listan
+  partidas de ajedrez clásico (no 960 ni otras variantes).
+- **Lichess**:
+  `GET https://lichess.org/api/games/user/{usuario}` con
+  `Accept: application/x-ndjson`, `max`, `since`, `perfType`,
+  `pgnInJson=true` y `clocks=true`. La respuesta se lee como stream: la lista
+  se va llenando mientras llega. Sin token baja unas 20–25 partidas por
+  segundo.
+  - **Token opcional** (para partidas privadas y bajar más rápido): se crea en
+    `lichess.org/account/oauth/token` sin permisos especiales y se guarda
+    **solo en `localStorage`** de ese navegador; hay un botón para olvidarlo.
+  - Lichess responde 404 a lo que parece un robot (por ejemplo un navegador
+    automatizado). Si pasa, la app consulta `/api/user/{usuario}` y, si el
+    usuario existe, lo explica en vez de decir que no existe.
+
+Los clientes están en `src/api/` y se prueban con respuestas simuladas
+(`src/api/api.test.ts`): 404, 401, 429 con espera, errores de red, NDJSON que
+llega cortado en pedazos y que nunca haya dos requests en paralelo.
 
 ## Cómo se clasifican las jugadas
 
@@ -152,9 +185,10 @@ Igual que Lichess (verificado contra `AccuracyPercent.scala` de lila y
 ```
 src/
   analysis/     win%, precisión, clasificación, sacrificios, aperturas, config
+  api/          clientes de Chess.com y Lichess, cola de requests, filtros
   engine/       Stockfish: protocolo UCI, cola, caché IndexedDB, análisis de partidas
   chess/        reglas, PGN y FEN (sobre chess.js), sin React
-  state/        estado global (zustand): partida, análisis, motor en vivo
+  state/        estado global (zustand): partida, análisis, motor en vivo, descargas
   components/   interfaz: tablero (chessground), gráfico, resumen, etc.
   i18n/         textos en español (es.ts) y en inglés (en.ts)
   data/         aperturas generadas (openings.json)
