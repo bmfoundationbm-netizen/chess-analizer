@@ -660,22 +660,80 @@ p {
   background: radial-gradient(ellipse at center, var(--hl-check) 0%, var(--hl-check) 25%, transparent 89%);
 }
 
-.board.cg-wrap coords {
-  text-transform: lowercase;
-  font-size: clamp(9px, 2.2vw, 13px);
-  font-weight: 700;
+/*
+ * Coordenadas dentro del tablero, en la esquina de cada casilla del borde:
+ * letras abajo a la derecha y números arriba a la izquierda. Las medidas van
+ * en unidades del contenedor (1cqi = 1 % del ancho del tablero; una casilla
+ * mide 12,5cqi), así quedan en su casilla con cualquier tamaño de tablero.
+ * Reemplaza la ubicación de chessground, que las corre 24 px y las saca del borde.
+ */
+.board cg-container {
+  container-type: inline-size;
 }
 
-.orientation-white .ranks :nth-child(odd),
+.board.cg-wrap coords {
+  opacity: 1;
+  font-family: var(--font);
+  font-size: clamp(9px, 2.3cqi, 18px);
+  font-weight: 700;
+  line-height: 1;
+  text-transform: lowercase;
+  user-select: none;
+}
+
+.board.cg-wrap coords.files,
+.board.cg-wrap coords.ranks {
+  top: 0;
+  left: 0;
+}
+
+.board.cg-wrap coords.files {
+  top: auto;
+  bottom: 0;
+  width: 100%;
+  height: auto;
+  align-items: flex-end;
+  text-align: right;
+}
+
+.board.cg-wrap coords.ranks {
+  width: 12.5%;
+  height: 100%;
+  text-align: left;
+}
+
+.board.cg-wrap coords.files coord,
+.board.cg-wrap coords.ranks coord {
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 0;
+  transform: none;
+}
+
+.board.cg-wrap coords.files coord {
+  padding: 0 0.55cqi 0.4cqi 0;
+}
+
+.board.cg-wrap coords.ranks coord {
+  padding: 0.45cqi 0 0 0.55cqi;
+}
+
+/*
+ * Cada coordenada con el color contrario al de su casilla. chessground pone las
+ * filas en orden 1→8 y las columnas a→h: con blancas abajo, los números van
+ * sobre la columna a (a1 oscura) y las letras sobre la fila 1; con negras
+ * abajo, sobre la columna h (h1 clara) y la fila 8.
+ */
+.orientation-white .ranks :nth-child(even),
 .orientation-white .files :nth-child(even),
-.orientation-black .ranks :nth-child(even),
+.orientation-black .ranks :nth-child(odd),
 .orientation-black .files :nth-child(odd) {
   color: var(--coord-on-light);
 }
 
-.orientation-white .ranks :nth-child(even),
+.orientation-white .ranks :nth-child(odd),
 .orientation-white .files :nth-child(odd),
-.orientation-black .ranks :nth-child(odd),
+.orientation-black .ranks :nth-child(even),
 .orientation-black .files :nth-child(even) {
   color: var(--coord-on-dark);
 }

@@ -130,7 +130,15 @@ export async function fetchChessComGames(user: string, { months, signal, onProgr
     onProgress?.({ games: out.length, step, steps });
     // Las URLs vienen de la propia API, pero solo aceptamos su dominio.
     if (!url.startsWith('https://api.chess.com/pub/player/')) continue;
-    const { games } = await getJson<{ games: ChessComGame[] }>(url, { signal, onWait }, deps);
+    let games: ChessComGame[] | undefined;
+    try {
+      ({ games } = await getJson<{ games: ChessComGame[] }>(url, { signal, onWait }, deps));
+    } catch (e) {
+      // A veces Chess.com lista un mes en /archives pero responde 404 al pedirlo
+      // (visto en noviembre de 2026). Se saltea ese mes y se siguen trayendo los demás.
+      if (e instanceof ApiError && e.code === 'notFound') continue;
+      throw e;
+    }
     for (const g of games ?? []) {
       const normalized = normalizeChessCom(g, username);
       if (normalized) out.push(normalized);

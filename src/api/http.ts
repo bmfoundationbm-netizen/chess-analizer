@@ -97,6 +97,9 @@ export async function getWithRetry(url: string, options: RequestOptions = {}, de
     }
 
     if (res.ok) return res;
+    // Se lee el cuerpo del error (es corto) para que esta request termine del
+    // todo antes de la siguiente: si no, su descarga se pisa con la próxima.
+    await res.text().catch(() => undefined);
     if (res.status === 404) throw new ApiError('notFound', 404);
     if (res.status === 401 || res.status === 403) throw new ApiError('badToken', res.status);
     if (res.status === 429) {

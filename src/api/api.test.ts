@@ -150,6 +150,27 @@ describe('Chess.com', () => {
     expect(progress.at(-1)).toBe('2/2:2');
   });
 
+  it('si un mes listado responde 404, lo saltea y trae los demás', async () => {
+    const base = 'https://api.chess.com/pub/player/ana/games/';
+    const f = fakeFetch({
+      '/games/archives': [json({ archives: [`${base}2026/09`, `${base}2026/10`, `${base}2026/11`] })],
+      '/games/2026/11': [json({ games: [ccGame({ uuid: 'nov', end_time: 1_800_000_000 })] })],
+      '/games/2026/10': [json({ code: 0, message: 'not found' }, 404)],
+      '/games/2026/09': [json({ games: [ccGame({ uuid: 'sep' })] })],
+    });
+    const { d } = deps(f);
+    const progress: string[] = [];
+    const games = await fetchChessComGames('ana', { months: 3, onProgress: (p) => progress.push(`${p.step}/${p.steps}:${p.games}`) }, d);
+    expect(games.map((g) => g.id)).toEqual(['nov', 'sep']);
+    expect(progress.at(-1)).toBe('3/3:2');
+    // Otros errores del mes siguen cortando la búsqueda.
+    const g = fakeFetch({
+      '/games/archives': [json({ archives: [`${base}2026/11`] })],
+      '/games/2026/11': [json({}, 401)],
+    });
+    await expect(fetchChessComGames('ana', { months: 1 }, deps(g).d)).rejects.toMatchObject({ code: 'badToken' });
+  });
+
   it('usuario inexistente → notFound; usuario inválido → invalid', async () => {
     const { d } = deps(fakeFetch({ '/archives': [json({ code: 0, message: 'User not found' }, 404)] }));
     await expect(fetchChessComGames('nadie', { months: 1 }, d)).rejects.toMatchObject({ code: 'notFound' });

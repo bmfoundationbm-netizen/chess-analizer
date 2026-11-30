@@ -33,6 +33,50 @@ async function clickMove(page, from, to, orientation) {
   await page.waitForTimeout(300);
 }
 
+/**
+ * Revisa que cada letra y número del borde caiga dentro del tablero, en su
+ * casilla, y con el color contrario al de esa casilla. Devuelve los problemas.
+ */
+async function coordProblems(page, orientation) {
+  return page.evaluate((orientation) => {
+    const black = orientation === 'black';
+    const box = document.querySelector('.board-col cg-container').getBoundingClientRect();
+    const sq = box.width / 8;
+    const css = getComputedStyle(document.documentElement);
+    const rgb = (hex) => {
+      const h = hex.trim().replace('#', '');
+      return `rgb(${parseInt(h.slice(0, 2), 16)}, ${parseInt(h.slice(2, 4), 16)}, ${parseInt(h.slice(4, 6), 16)})`;
+    };
+    // Texto oscuro sobre casilla clara y al revés.
+    const textFor = (light) => rgb(css.getPropertyValue(light ? '--sq-dark' : '--sq-light'));
+    const problems = [];
+    const inspect = (sel, expected) => {
+      for (const c of document.querySelectorAll(sel)) {
+        const range = document.createRange();
+        range.selectNodeContents(c);
+        const t = range.getBoundingClientRect();
+        const col = Math.floor((t.left + t.width / 2 - box.left) / sq);
+        const row = Math.floor((t.top + t.height / 2 - box.top) / sq);
+        const want = expected(c.textContent);
+        const inside = t.left >= box.left - 0.5 && t.right <= box.right + 0.5 && t.top >= box.top - 0.5 && t.bottom <= box.bottom + 0.5;
+        if (!inside || col !== want.col || row !== want.row) problems.push(`${c.textContent} fuera de su casilla`);
+        else if (getComputedStyle(c).color !== textFor(want.light)) problems.push(`${c.textContent} sin contraste`);
+      }
+    };
+    inspect('.board-col coords.files coord', (text) => {
+      const f = text.charCodeAt(0) - 97;
+      const r = black ? 7 : 0;
+      return { col: black ? 7 - f : f, row: 7, light: (f + r) % 2 === 1 };
+    });
+    inspect('.board-col coords.ranks coord', (text) => {
+      const r = Number(text) - 1;
+      const f = black ? 7 : 0;
+      return { col: 0, row: black ? r : 7 - r, light: (f + r) % 2 === 1 };
+    });
+    return problems;
+  }, orientation);
+}
+
 for (const vp of [
   { name: 'mobile', width: 390, height: 844, isMobile: true, hasTouch: false },
   { name: 'desktop', width: 1366, height: 820 },
@@ -82,6 +126,13 @@ for (const vp of [
   await page.keyboard.press('f');
   const flipped = await page.locator('.cg-wrap.orientation-black').count();
   check(`${vp.name}: F gira el tablero`, flipped === 1);
+  await page.waitForTimeout(250);
+  const coordsBlack = await coordProblems(page, 'black');
+  check(`${vp.name}: coordenadas en su casilla y legibles (negras abajo)`, coordsBlack.length === 0, coordsBlack.join(', '));
+  await page.keyboard.press('f');
+  await page.waitForTimeout(250);
+  const coordsWhite = await coordProblems(page, 'white');
+  check(`${vp.name}: coordenadas en su casilla y legibles (blancas abajo)`, coordsWhite.length === 0, coordsWhite.join(', '));
 
   // FEN con coronación
   await page.getByRole('button', { name: /Nueva partida/ }).click();
